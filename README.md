@@ -47,6 +47,8 @@ The German Traffic Sign Recognition Benchmark (GTSRB). The notebook downloads it
 
 The notebook was written in Google Colab on a T4 GPU. Open it in Colab, choose a GPU runtime, and run all cells. It needs `torch`, `torchvision`, `numpy`, `pandas` and `matplotlib`. The last cell zips the results and downloads them, which only works in Colab.
 
+The seed is fixed at 42 for Python, NumPy and PyTorch. GPU runs are still not fully deterministic, so the accuracy figures can come out slightly different from the table above.
+
 ## Limits
 
 These are white-box, digital attacks: the attacker has the model's weights and edits the pixels directly. A real camera system is harder to attack this way. The model here also has no defense, such as adversarial training.
