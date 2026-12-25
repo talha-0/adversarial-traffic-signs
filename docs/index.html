@@ -77,13 +77,49 @@
 <li><strong>The defense helps, and it is expensive.</strong> Under the 20-step PGD attack the defended model still reads 35.30% of signs correctly, where the standard model reads 0.02%. The price is clean accuracy, which fell from 93.75% to 68.89%, about 25 points.</li>
 <li><strong>It is far from solved.</strong> 35.30% under attack means the model still gets about two out of three attacked signs wrong.</li>
 <li><strong>Steering the model got much harder.</strong> The attack that made the standard model read 98.89% of signs as a 30 km/h limit only managed 4.64% on the defended model.</li>
-<li><strong>The defended model was still learning when I stopped it.</strong> Its validation accuracy went up every epoch and reached 80.74% clean and 52.52% under PGD at epoch 10. I kept 10 epochs so both models had the same setup. Longer training would probably give better numbers, but I have not measured that.</li>
+<li><strong>The defended model was still learning when I stopped it.</strong> Its validation accuracy went up every epoch and reached 80.74% clean and 52.52% under PGD at epoch 10. I kept 10 epochs so both models had the same setup. The next part trains it for longer.</li>
 </ul>
 <h3>Is the 35.30% real?</h3>
 <p>A defended model can look strong just because the attack was too weak. So I attacked it again with a much stronger PGD: 100 steps, a smaller step of 1/255, and 3 random starting points per image, counting an image as correct only if the model gets it right from all 3. Accuracy came out at 34.32%, less than one point below the 20-step number. The one-step FGSM attack was also weaker than PGD, as it should be. Both results suggest the model really is harder to fool and is not just hiding its gradients. This is a check, not a proof: a different attack method could still do better than PGD.</p>
 <p>The standard model in this section is a fresh training run. Its numbers differ a little from the first table because GPU training is not fully deterministic. The largest difference is the version 2 targeted attack (29.12% here, 40.64% in the first run).</p>
+<h2>Training the defended model for longer</h2>
+<p>A student who is still improving when the lesson ends should get more lessons. The defended model was still getting better at epoch 10, so I loaded it and kept training it with the same attack, for up to 30 more epochs. Three safeguards decide when to stop and which version to keep.</p>
+<ul>
+<li><strong>Checkpoint.</strong> After every epoch the model is tested under a 10-step PGD attack on 2,664 validation images held out from the training set. Only the best version is kept.</li>
+<li><strong>Learning rate schedule.</strong> When that validation score has not improved for 3 epochs, the learning rate is cut in half.</li>
+<li><strong>Early stopping.</strong> Training stops if the score has not improved for 5 epochs.</li>
+</ul>
+<p>The test set played no part in these choices. It was used once, at the end, on the version the validation images picked.</p>
+<p>Training ran all 30 extra epochs and stopped at the cap. Early stopping never triggered. The learning rate was halved once, after epoch 26. The best version was epoch 29, which is 39 epochs in total. Validation accuracy under attack went from 50.90% to 75.00%.</p>
+<figure>
+<img src="media/defended_training_curve.png" width="1600" height="832" alt="Line chart of validation accuracy on clean images and under attack over the 30 extra epochs, with the best epoch, 29, marked" loading="lazy">
+<figcaption>Validation accuracy during the extra epochs. Blue: clean images. Orange: under a 10-step PGD attack. Grey: accuracy on the attacked training images.</figcaption>
+</figure>
+<div class="table"><table>
+<tr><th>Setting</th><th class="n">Standard model</th><th class="n">Defended, 10 epochs</th><th class="n">Defended, trained longer</th></tr>
+<tr><td>Clean</td><td class="n">93.75%</td><td class="n">68.89%</td><td class="n">83.33%</td></tr>
+<tr><td>FGSM (one step)</td><td class="n">29.26%</td><td class="n">44.58%</td><td class="n">54.34%</td></tr>
+<tr><td>Untargeted PGD (20 steps)</td><td class="n">0.02%</td><td class="n">35.30%</td><td class="n">43.99%</td></tr>
+<tr><td>Targeted PGD, version 1</td><td class="n">5.26%</td><td class="n">47.24%</td><td class="n">57.34%</td></tr>
+<tr><td>Targeted PGD, version 2</td><td class="n">33.00%</td><td class="n">68.31%</td><td class="n">82.16%</td></tr>
+<tr><td>PGD, 100 steps, 3 random starts</td><td class="n">not run</td><td class="n">34.32%</td><td class="n">43.08%</td></tr>
+</table></div>
+<div class="table"><table>
+<tr><th>Eligible signs read as 30 km/h</th><th class="n">Standard model</th><th class="n">Defended, 10 epochs</th><th class="n">Defended, trained longer</th></tr>
+<tr><td>Targeted PGD, version 1</td><td class="n">98.89%</td><td class="n">4.64%</td><td class="n">12.34%</td></tr>
+<tr><td>Targeted PGD, version 2</td><td class="n">29.12%</td><td class="n">0.01%</td><td class="n">0.53%</td></tr>
+</table></div>
+<ul>
+<li><strong>Longer training helped on both counts.</strong> Clean accuracy rose from 68.89% to 83.33%, and accuracy under the 20-step PGD attack rose from 35.30% to 43.99%. The 10-epoch model was simply not finished.</li>
+<li><strong>It is still not solved.</strong> The model still gets more than half of the attacked signs wrong, and it is about 10 points behind the standard model on clean images.</li>
+<li><strong>One number got worse.</strong> The version 1 targeted attack now steers 12.34% of eligible signs to the 30 km/h class, up from 4.64%. That is still far below the 98.89% on the standard model, but it went the wrong way.</li>
+<li><strong>The result holds under the stronger attack.</strong> 100 steps with 3 random starts gives 43.08%, less than one point below the 20-step number.</li>
+<li><strong>No sign of overfitting yet.</strong> The validation score did not peak and then fall. But the gains over the last few epochs were small, so more epochs might add a little or nothing. I have not trained further.</li>
+<li><strong>Validation is much kinder than test.</strong> 75.00% on validation against 43.99% on test is a big gap. The validation images come from the same recordings as the training images, so they are easier. That is why only the test numbers go in the table.</li>
+</ul>
+<p>The first two models were trained on a Colab T4 GPU. This continued run was done on my Mac, using its own GPU, in one session: 55.5 minutes of training and 21 minutes of tests. Before training, the loaded model gave the same 68.89% clean test accuracy on the Mac as on Colab. An earlier attempt on free Colab was cut off at epoch 26, before any test was run, and its numbers are not used here.</p>
 <h2>How to reproduce</h2>
-<p>There are two notebooks: one for the attacks and one for the defense. Open either in Google Colab, choose a GPU runtime and run all cells. Each downloads the data, trains for 10 epochs, runs the attacks and draws the charts. The weights of both models from the defense run are in the repository. The <a href="https://github.com/talha-0/adversarial-traffic-signs#running-it">README</a> has the details.</p>
+<p>There are three notebooks: one for the attacks, one for the defense and one for the longer training. Open any of them in Google Colab, choose a GPU runtime and run all cells. Each downloads the data, trains, runs the attacks and draws the charts. The weights of all three models are in the repository. The <a href="https://github.com/talha-0/adversarial-traffic-signs#running-it">README</a> has the details.</p>
 <ul>
 <li>Code: <a href="https://github.com/talha-0/adversarial-traffic-signs">github.com/talha-0/adversarial-traffic-signs</a></li>
 <li>Data: <a href="https://benchmark.ini.rub.de/gtsrb_news.html">German Traffic Sign Recognition Benchmark (GTSRB)</a></li>
@@ -91,7 +127,7 @@
 <h2>Limits</h2>
 <ul>
 <li>These are white-box, digital attacks. The attacker has the model's weights and edits the pixels directly. A real camera system is harder to attack this way.</li>
-<li>The defense is only partial. The defended model still gets most attacked signs wrong, and it lost about 25 points of clean accuracy. I only tested it against the kind of attack it was trained on (pixel changes of at most 8/255).</li>
+<li>The defense is only partial. Even after the longer training, the defended model gets more than half of the attacked signs wrong and is about 10 points behind the standard model on clean images. I only tested it against the kind of attack it was trained on (pixel changes of at most 8/255).</li>
 <li>The seed is fixed, but GPU runs are not fully deterministic, so a new run can give slightly different numbers.</li>
 </ul>
 <footer>Talha Khan, Hofstra University. <a href="https://github.com/talha-0/adversarial-traffic-signs">Code on GitHub</a></footer>
