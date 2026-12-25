@@ -1,5 +1,7 @@
 # Adversarial attacks on a traffic sign classifier
 
+Project page (video, charts and results): https://talha-0.github.io/adversarial-traffic-signs/
+
 I trained a MobileNetV3 Small model to read traffic signs, then attacked it with four white-box attacks. A change of at most 8/255 per pixel, which is hard to see, took test accuracy from 93.85% to 0.02%.
 
 This was a solo lab for a graduate course at Hofstra University. The course gave the assignment description; the code is mine.
