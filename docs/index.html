@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adversarial attacks on a traffic sign classifier</title>
+<meta name="description" content="I trained a model to read traffic signs, then attacked it. Changing each pixel by at most 8/255 took test accuracy from 93.85% to 0.02%.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<meta property="og:title" content="Adversarial attacks on a traffic sign classifier">
+<meta property="og:description" content="I trained a model to read traffic signs, then attacked it. Changing each pixel by at most 8/255 took test accuracy from 93.85% to 0.02%.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://talha-0.github.io/adversarial-traffic-signs/">
+<meta property="og:image" content="https://talha-0.github.io/adversarial-traffic-signs/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four traffic signs before and after the attack">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<main>
+<h1>Adversarial attacks on a traffic sign classifier</h1>
+<p>I trained a MobileNetV3 Small model to read traffic signs, then attacked it with four white-box attacks. A change of at most 8/255 per pixel, which is hard to see, took test accuracy from 93.85% to 0.02%.</p>
+<p class="credit">This was a solo lab for a graduate course at Hofstra University. The course gave the assignment description; the code is mine.</p>
+<figure>
+<video controls playsinline preload="metadata" width="1080" height="1350" poster="media/traffic_signs_attack_steps_poster.png" aria-label="Video of four traffic signs being attacked over 20 steps">
+<source src="media/traffic_signs_attack_steps.mp4" type="video/mp4">
+</video>
+<figcaption>Four test signs under the 20-step attack. Left: the original. Middle: the attacked image. Right: what the model reads and how sure it is. I retrained the model with the notebook code to make this video, so it is a separate run from the results below.</figcaption>
+</figure>
+<h2>Results</h2>
+<p>The test set has 12,630 images in 43 classes. All attacks use an L-infinity budget of 8/255, which means no pixel value can move by more than that. PGD uses a step size of 2/255 and 20 steps.</p>
+<div class="table"><table>
+<tr><th>Setting</th><th class="n">Test accuracy</th></tr>
+<tr><td>Clean</td><td class="n">93.85%</td></tr>
+<tr><td>FGSM (one step)</td><td class="n">29.83%</td></tr>
+<tr><td>Untargeted PGD (20 steps)</td><td class="n">0.02%</td></tr>
+<tr><td>Targeted PGD, version 1</td><td class="n">5.44%</td></tr>
+<tr><td>Targeted PGD, version 2</td><td class="n">29.73%</td></tr>
+</table></div>
+<figure>
+<img src="media/accuracy_by_attack.png" width="989" height="490" alt="Bar chart of test accuracy for clean images and each of the four attacks" loading="lazy">
+<figcaption>Test accuracy under each attack. The untargeted PGD bar is there, but 0.02% is too small to see.</figcaption>
+</figure>
+<h3>Choosing the wrong answer</h3>
+<p>The two targeted attacks push every sign toward one class, the 30 km/h speed limit. They differ only in the objective, and that made a big difference.</p>
+<div class="table"><table>
+<tr><th>Targeted attack</th><th class="n">Eligible signs read as 30 km/h</th></tr>
+<tr><td>Version 1</td><td class="n">98.50%</td></tr>
+<tr><td>Version 2</td><td class="n">40.64%</td></tr>
+</table></div>
+<figure>
+<img src="media/before_after.png" width="1352" height="930" alt="Four signs on the top row and the same signs after the attack on the bottom row" loading="lazy">
+<figcaption>Top: original signs. Bottom: the same signs after a targeted attack. The model reads all four as a 30 km/h speed limit.</figcaption>
+</figure>
+<h2>How to reproduce</h2>
+<p>Everything is in one notebook. Open it in Google Colab, choose a GPU runtime and run all cells. It downloads the data, trains the model for 10 epochs, runs the attacks and draws the charts. The <a href="https://github.com/talha-0/adversarial-traffic-signs#running-it">README</a> has the details.</p>
+<ul>
+<li>Code: <a href="https://github.com/talha-0/adversarial-traffic-signs">github.com/talha-0/adversarial-traffic-signs</a></li>
+<li>Data: <a href="https://benchmark.ini.rub.de/gtsrb_news.html">German Traffic Sign Recognition Benchmark (GTSRB)</a></li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>These are white-box, digital attacks. The attacker has the model's weights and edits the pixels directly. A real camera system is harder to attack this way.</li>
+<li>The model has no defense, such as adversarial training.</li>
+<li>The seed is fixed, but GPU runs are not fully deterministic, so a new run can give slightly different numbers.</li>
+</ul>
+<footer>Talha Khan, Hofstra University. <a href="https://github.com/talha-0/adversarial-traffic-signs">Code on GitHub</a></footer>
+</main>
+</body>
+</html>
